@@ -1,7 +1,7 @@
 ---
 Status: Approved
 Owner: Nguyễn Nhật Anh
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Decision: Source base rules for CoFun. Build in small steps, each step must have verification. Stack/ADR are the source of truth.
 ---
 
@@ -124,3 +124,10 @@ Each step follows this cycle:
 - **Env contract:** `deploy/.env.example` includes `PORT`, `DATABASE_URL`, `REDIS_URL`, `JWT_SIGNING_KEY`, `MINIO_*`, `R2_*`, `CADDY_DOMAIN`; placeholders only, no real values.
 - **Migration tool:** `goose` (chosen to avoid Tomcat's `migrate.bat` on PATH). Migrations/seed belong to Step 3.
 - Progress: Step 1 `done` (2026-12-21); `pnpm verify` PASS, details in `step-by-step-plan.md`.
+
+## 11. i18n conventions (confirmed 2026-12-22)
+- Locales: `en` (default), `vi` (skeleton). Unknown locale input resolves to `en`.
+- Keys are typed and namespace-based: `namespace.section.item` (for example `room.empty`, `settings.title`). The key union is derived from the English catalog.
+- `t(locale, key, params?)` uses `{{name}}` interpolation and falls back to `en` when the active locale misses a key.
+- Vietnamese product strings are allowed only inside the `vi` catalog as locale examples; never hardcode display text in features.
+- No external i18n library in MVP. Unit tests live beside the package in `src/index.test.ts`.

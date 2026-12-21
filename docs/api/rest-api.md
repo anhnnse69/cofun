@@ -1,7 +1,7 @@
 ---
 Status: Approved
 Owner: Nguyễn Nhật Anh
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Decision: REST contract framework for MVP (Study-first). Endpoint/payload details will be confirmed during implementation.
 ---
 
@@ -12,7 +12,7 @@ Decision: REST contract framework for MVP (Study-first). Endpoint/payload detail
 - JSON UTF-8; time ISO-8601 UTC.
 - Auth: Bearer JWT (details in `./auth.md` / TBD).
 - Pagination: **cursor-based** (`cursor`, `limit`), do not use offset for message list.
-- Idempotency for sensitive create operations: TBD (pending confirmation of header/key).
+- Idempotency for sensitive create operations: `Idempotency-Key: <uuid-v4>` is required (for example `POST /hubs`, `POST /hubs/{hubId}/rooms`, `POST /rooms/{roomId}/messages`, `POST /rooms/{roomId}/ai/invoke`). Replays with the same key return the original result. Retention window: TBD (pending confirmation).
 
 ## 2. Auth
 - `POST /api/v1/auth/oauth/{provider}/callback` — TBD
@@ -51,7 +51,9 @@ Decision: REST contract framework for MVP (Study-first). Endpoint/payload detail
 
 ## 8. Response/Error conventions (summary)
 - Success: `200/201/204`
-- Error envelope: TBD (pending confirmation), see `./error-codes.md`.
+- Error envelope: `{ "error": { "code", "message", "request_id", "details?" } }`; `request_id` is server-generated and mandatory. See `./error-codes.md`.
+- `details` is optional structured context; never put secrets or raw tokens in it.
+- Shared TypeScript contracts live in `packages/shared-types`; do not redefine REST/WS payloads in apps.
 - Rate limit headers: TBD (pending confirmation).
 
 ## 9. Open questions

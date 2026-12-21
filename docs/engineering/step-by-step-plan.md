@@ -1,7 +1,7 @@
 ---
 Status: Approved
 Owner: Nguyễn Nhật Anh
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Decision: Execute in small steps. Each step must have a goal, output, verification, and completion criteria before moving to the next step.
 ---
 
@@ -37,11 +37,27 @@ Decision: Execute in small steps. Each step must have a goal, output, verificati
 - [x] `golangci-lint` — SKIP (binary not available; `apps/api/.golangci.yml` config is valid; baseline uses gofmt/go vet).
 - [x] No commit/push; no business logic/auth/migration/UI feature.
 
-## Step 2 — Minimal shared packages
-- **Scope:** `packages/shared-types`, `packages/ui-config`, `packages/i18n`, `packages/utils`.
-- **Output:** basic type/error/event contracts; theme tokens; i18n key map + typed helper; pure utility functions.
-- **Verify:** package typecheck/build pass; unit tests for `utils`/`i18n` helpers.
-- **Done when:** app can import packages, no duplicate types/utils.
+## Step 2 — Contracts & `packages/shared-types` — `done` (2026-12-22)
+- **Scope:** `event_id` canonical, REST/WS error envelope + `Idempotency-Key`, payload contracts, FE conventions/admin routes, i18n, utils tests.
+- **Output:** shared type/error/event contracts; FE library decisions; i18n typed helper; pure utility helpers with unit tests.
+- **Verify:** package typecheck/build pass; `utils`/`i18n` unit tests pass; `pnpm verify` pass.
+- **Done when:** apps can import packages, no duplicate types/utils.
+
+### Confirmed Step 2 (2026-12-22)
+- `event_id` and `message_id`: canonical Snowflake BIGINT, serialized in JSON as decimal strings.
+- Error envelope: `code`, `message`, `request_id`, `details?`; `Idempotency-Key: <uuid-v4>` on sensitive create operations. Retention window remains TBD.
+- Payload contracts: `MSG_SEND`, `MSG_ACK`, `MSG_CREATE`, `POMO_STATE`, `AI_CHUNK` in `packages/shared-types/src/contracts.ts`.
+- FE libs: `react-router-dom` v7, `@tanstack/react-query` v5, React 19 built-in local state, `zod` + `useActionState` for forms.
+- Admin routes: `/settings`, `/audit-logs`.
+- i18n: `en` default, `vi` skeleton, typed namespaced keys, `t()` with fallback to `en`.
+
+### Step 2 Verify (2026-12-22)
+- [x] Micro-step 1 — `ULID`/`event_id TBD` removed; decimal-string rule documented.
+- [x] Micro-step 2 — `errors.ts` typechecks; `request_id` and `Idempotency-Key` documented.
+- [x] Micro-step 3 — 5 payload contracts exported; docs/api synced.
+- [x] Micro-step 4 — 3 FE packages installed; route/convention docs updated; workspace import works.
+- [x] Micro-step 5 — i18n unit tests 5/5 pass.
+- [x] Micro-step 6 — utils unit tests pass; `pnpm verify` pass.
 
 ## Step 3 — Backend platform + DB foundation
 - **Scope:** `apps/api` Chi server, config, logger, pgxpool, redis, migrate, sqlc scaffold.

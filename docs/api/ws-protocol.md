@@ -1,7 +1,7 @@
 ---
 Status: Approved
 Owner: Nguyễn Nhật Anh
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Decision: WebSocket is the primary realtime channel for chat/presence/study; MVP framework contract, final schema not confirmed yet.
 ---
 
@@ -20,7 +20,7 @@ Decision: WebSocket is the primary realtime channel for chat/presence/study; MVP
 ```json
 {
   "op": "MSG_SEND",
-  "event_id": "01J... (ULID/Snowflake TBD)",
+  "event_id": "<snowflake-bigint-as-decimal-string>",
   "room_id": "...",
   "ts": "2026-12-21T00:00:00Z",
   "nonce": "client-generated-uuid",
@@ -28,7 +28,21 @@ Decision: WebSocket is the primary realtime channel for chat/presence/study; MVP
 }
 ```
 - `nonce`: for client to map optimistic UI.
-- `event_id`: for dedupe/catch-up (TBD).
+- `event_id`: canonical **Snowflake BIGINT**. On the JSON wire it is a **decimal string** (for example `"1900000000000000000"`), never a JSON number, so JS/TS does not lose precision.
+- `event_id`: dedupe/catch-up key; unique per event and time-ordered.
+
+### Confirmed payload contracts
+Canonical TypeScript types live in `packages/shared-types/src/contracts.ts`; apps must import them instead of redefining payloads.
+
+| Event | `data` fields |
+|---|---|
+| `MSG_SEND` | `room_id`, `nonce`, `content`, `attachments?` |
+| `MSG_ACK` | `nonce`, `message_id`, `event_id`, `status: "sent"` |
+| `MSG_CREATE` | `message_id`, `nonce`, `content`, `attachments?` |
+| `POMO_STATE` | `status: "idle" \| "running" \| "paused"`, `phase: "focus" \| "break"`, `started_at`, `duration_sec`, `server_time_offset` |
+| `AI_CHUNK` | `nonce`, `delta`, `index` |
+
+All `event_id` and `message_id` values are Snowflake BIGINT serialized as decimal strings. `attachment` entries carry `url`, `name`, `size`, and `mime` only; no binary passes through the API.
 
 ## 4. MVP events (framework)
 ### Client -> Server
@@ -55,11 +69,11 @@ Decision: WebSocket is the primary realtime channel for chat/presence/study; MVP
 - Dedupe rule by `event_id`/`message_id`.
 
 ## 6. Ordering / Delivery
-- Ordering within 1 room: by `message_id` (Snowflake) / `event_id` TBD.
+- Ordering within 1 room: by `message_id` / `event_id`, both canonical Snowflake BIGINT and serialized as decimal strings.
 - Delivery: at-least-once may happen on reconnect -> client must dedupe.
 
 ## 7. Error/Rate limit
-- WS errors use standard codes from `./error-codes.md`.
+- WS errors use `op: "ERROR"` with the standard `ApiError` fields (`code`, `message`, `request_id`, `details?`) from `./error-codes.md`; the original client `nonce` may be echoed in `data`.
 - Rate limit for message/AI invoke/typing spam: TBD (system config).
 
 ## 8. Open questions

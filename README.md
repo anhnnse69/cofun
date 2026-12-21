@@ -1,6 +1,6 @@
 # CoFun
 
-Study-first MVP monorepo. Source of truth is [`docs/`](./docs/README.md); current step: **Step 1 — Repo bootstrap**.
+Study-first MVP monorepo. Source of truth is [`docs/`](./docs/README.md); current step: **Step 2 — Contracts & shared types (done 2026-12-22)**.
 
 ## Structure
 
@@ -18,7 +18,7 @@ pnpm install
 pnpm verify
 ```
 
-`pnpm verify` runs ESLint, Prettier check, workspace typecheck/build, `gofmt`, `go vet`, `go test`, and `docker compose config`. `golangci-lint` is optional; the config is at `apps/api/.golangci.yml` and the script falls back to `gofmt` + `go vet` when the binary is missing.
+`pnpm verify` runs ESLint, Prettier check, workspace typecheck/unit tests/build, `gofmt`, `go vet`, `go test`, and `docker compose config`. `golangci-lint` is optional; the config is at `apps/api/.golangci.yml` and the script falls back to `gofmt` + `go vet` when the binary is missing.
 
 ## Local dependencies
 

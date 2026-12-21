@@ -19,6 +19,7 @@ function run(label, command, args, cwd, options = {}) {
 run("eslint", "pnpm", ["exec", "eslint", "."], root);
 run("prettier --check", "pnpm", ["exec", "prettier", "--check", "."], root);
 run("typecheck (workspace)", "pnpm", ["-r", "--if-present", "typecheck"], root);
+run("unit tests (workspace)", "pnpm", ["-r", "--if-present", "test"], root);
 run("build (workspace)", "pnpm", ["-r", "--if-present", "build"], root);
 
 const gofmt = run("gofmt -l (apps/api)", "gofmt", ["-l", "."], apiDir, {
