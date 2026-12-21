@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoFun — Interactive System Design & Capacity Studio (Study-first MVP)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #11182c;
+      --panel-2: #172038;
+      --border: #263252;
+      --text: #e6ecf8;
+      --muted: #8fa1c7;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      grid-template-rows: 58px 1fr;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #06101f; font-weight: 800; padding: 4px 9px; border-radius: 7px; font-size: 12px;
+    }
+    .tabs {
+      display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 9px; border: 1px solid var(--border);
+    }
+    .tab {
+      border: none; background: transparent; color: var(--muted); padding: 6px 12px;
+      border-radius: 6px; cursor: pointer; font-size: 12.5px; font-weight: 600; transition: .15s;
+    }
+    .tab.active { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: .15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; }
+    .btn.primary:hover { filter: brightness(1.1); color: #fff; }
+
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .card h3 {
+      margin: 0 0 10px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent);
+    }
+    .slider-row { margin-bottom: 10px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: var(--text);
+    }
+    .slider-label span:last-child { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .metrics-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .metric {
+      background: rgba(11,16,32,.6); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+    }
+    .metric .k { font-size: 10.5px; color: var(--muted); }
+    .metric .v { font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .v.green { color: var(--green); }
+    .v.amber { color: var(--amber); }
+    .v.cyan { color: var(--accent); }
+
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; padding: 4px 0; cursor: pointer;
+    }
+    .inspector {
+      font-size: 12px; line-height: 1.5; color: var(--muted);
+    }
+    .inspector strong { color: var(--text); }
+    .pill {
+      display: inline-block; font-size: 10.5px; padding: 2px 7px; border-radius: 99px;
+      background: rgba(56,189,248,.14); color: var(--accent); border: 1px solid rgba(56,189,248,.3);
+      margin-right: 4px; margin-bottom: 4px;
+    }
+
+    main {
+      position: relative; overflow: auto; background: var(--bg);
+    }
+    main::-webkit-scrollbar { width: 10px; height: 10px; }
+    main::-webkit-scrollbar-track { background: var(--bg); }
+    main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+    main::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    canvas { display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .canvas-hint {
+      position: fixed; bottom: 12px; left: 344px;
+      background: rgba(17,24,44,.88); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 11.5px; color: var(--muted);
+      pointer-events: none; z-index: 10;
+    }
+    .toast {
+      position: absolute; top: 14px; right: 14px;
+      background: #065f46; color: #ecfdf5; border: 1px solid #10b981;
+      padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      opacity: 0; transform: translateY(-6px); transition: .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="brand-badge">CoFun</span>
+      <span>System Design &amp; Capacity Studio</span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-view="arch">1. Kiến trúc (Study-first MVP)</button>
+      <button class="tab" data-view="discord">2. Discord Benchmark &amp; Scale</button>
+      <button class="tab" data-view="flow">3. Luồng Real-time &amp; AI Guardrail</button>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnZoomOut">-</button>
+      <button class="btn" id="btnZoomReset">100%</button>
+      <button class="btn" id="btnZoomIn">+</button>
+      <button class="btn" id="btnReset">Reset vị trí</button>
+      <button class="btn" id="btnCopyConfig">Copy Config JSON</button>
+      <button class="btn primary" id="btnExportPng">Xuất ảnh PNG</button>
+    </div>
+  </header>
+
+  <aside>
+    <div class="card">
+      <h3>Stack chuẩn (Study-first MVP)</h3>
+      <div class="inspector" style="font-size:11.5px;">
+        Go 1.23+ <strong>Chi</strong> + <strong>coder/websocket</strong> • PostgreSQL 16 + <strong>sqlc/pgx</strong> • Redis + <strong>Asynq</strong> • <strong>R2</strong> (attachment) / Cloudinary (optional) • Gemini Flash-Lite + BYOK • Caddy + CF Free.
+        <div style="margin-top:6px;color:var(--amber);">K8s/Helm: Future • Voice SFU/RAG nâng cao: hoãn.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Mô phỏng tải (Theo chuẩn Discord)</h3>
+      <div class="slider-row">
+        <div class="slider-label"><span>MAU (Người dùng/tháng)</span><span id="valMau">5,000</span></div>
+        <input type="range" id="slMau" min="500" max="50000" step="500" value="5000" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Tỷ lệ DAU / MAU</span><span id="valDauPct">35%</span></div>
+        <input type="range" id="slDauPct" min="15" max="70" step="5" value="35" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Tin nhắn / User / Ngày</span><span id="valMsg">40</span></div>
+        <input type="range" id="slMsg" min="10" max="150" step="5" value="40" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Số người xem / Phòng (Fan-out)</span><span id="valRoom">20</span></div>
+        <input type="range" id="slRoom" min="5" max="100" step="5" value="20" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Lượt gọi AI / DAU / Ngày</span><span id="valAi">5</span></div>
+        <input type="range" id="slAi" min="1" max="25" step="1" value="5" />
+      </div>
+
+      <div class="metrics-grid" style="margin-top:10px;">
+        <div class="metric"><div class="k">Peak CCU (WebSocket)</div><div class="v cyan" id="mCcu">—</div></div>
+        <div class="metric"><div class="k">Write QPS (Avg / Peak)</div><div class="v" id="mWrite">—</div></div>
+        <div class="metric"><div class="k">WS Fan-out (frames/s)</div><div class="v amber" id="mFanout">—</div></div>
+        <div class="metric"><div class="k">DB Storage / Năm</div><div class="v" id="mStorage">—</div></div>
+        <div class="metric"><div class="k">AI Calls / Ngày</div><div class="v" id="mAi">—</div></div>
+        <div class="metric"><div class="k">Chi phí dự kiến / Tháng</div><div class="v green" id="mCost">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Tùy biến hiển thị Canvas</h3>
+      <label class="toggle-row"><span>Hiệu ứng luồng dữ liệu (Animate)</span><input type="checkbox" id="chkAnim" checked /></label>
+      <label class="toggle-row"><span>Hiện nhãn Chi phí &amp; RAM</span><input type="checkbox" id="chkCost" checked /></label>
+      <label class="toggle-row"><span>Hiện lộ trình K8s (Future)</span><input type="checkbox" id="chkK8s" checked /></label>
+      <label class="toggle-row"><span>Nền sáng (Light Mode để in)</span><input type="checkbox" id="chkLight" /></label>
+    </div>
+
+    <div class="card">
+      <h3>Chi tiết thành phần (Click node)</h3>
+      <div class="inspector" id="inspector">
+        Click vào bất kỳ khối công nghệ nào trên Canvas để xem vai trò, cấu hình, chi phí và ngưỡng nâng cấp. Bạn cũng có thể <strong>kéo thả (drag)</strong> các khối để tự sắp xếp lại sơ đồ!
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="canvas"></canvas>
+    <div class="canvas-hint">Mẹo: Kéo thả từng khối để sắp xếp • Click khối để xem chi tiết • Lăn chuột để Zoom</div>
+    <div class="toast" id="toast">Đã sao chép!</div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = window.devicePixelRatio || 1;
+
+  // State
+  const state = {
+    view: 'arch',
+    mau: 5000,
+    dauPct: 35,
+    msgPerUser: 40,
+    roomSize: 20,
+    aiPerUser: 5,
+    animate: true,
+    showCost: true,
+    showK8s: true,
+    light: false,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    selectedId: null,
+    dragNode: null,
+    dragOffset: { x: 0, y: 0 },
+    isPanning: false,
+    panStart: { x: 0, y: 0 },
+    t: 0
+  };
+
+  // Calculated capacity metrics
+  function calcMetrics() {
+    const dau = Math.round(state.mau * (state.dauPct / 100));
+    const peakCcu = Math.max(20, Math.round(dau * 0.45)); // peak evening study/gaming
+    const msgsDay = dau * state.msgPerUser;
+    const avgWriteQps = msgsDay / 86400;
+    const peakWriteQps = avgWriteQps * 10;
+    const fanoutPeak = Math.round(peakWriteQps * state.roomSize);
+    const storageYearGb = (msgsDay * 365 * 800) / (1024 * 1024 * 1024);
+    const aiDay = dau * state.aiPerUser;
+
+    // Cost estimation
+    let vpsCost = 7;
+    let tier = '1 VPS (2-4 vCPU, 4-8GB)';
+    if (state.mau > 15000) { vpsCost = 45; tier = 'K8s / 3 Nodes + Managed PG (TBD)'; }
+    else if (state.mau > 8000) { vpsCost = 18; tier = '1 VPS Lớn (8 vCPU, 16GB) (TBD)'; }
+
+    const aiCost = Math.min(20, Math.max(0, Math.round((aiDay * 30 * 0.00015) * 10) / 10));
+    const r2Cost = storageYearGb > 10 ? Math.round((storageYearGb - 10) * 0.015 * 10) / 10 : 0;
+    const totalCost = Math.round(vpsCost + aiCost + r2Cost);
+
+    return { dau, peakCcu, msgsDay, avgWriteQps, peakWriteQps, fanoutPeak, storageYearGb, aiDay, vpsCost, tier, aiCost, r2Cost, totalCost };
+  }
+
+  // Cross-browser rounded rectangle helper (avoids ctx.roundRect issues on older engines)
+  function rRect(x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  // Vector Logos drawn natively on Canvas (zero external dependency)
+  function drawLogo(type, x, y, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    const s = size;
+    if (type === 'react') {
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+      for (let a = 0; a < 3; a++) {
+        ctx.save();
+        ctx.rotate((a * Math.PI) / 3);
+        ctx.beginPath(); ctx.ellipse(0, 0, s * 0.48, s * 0.19, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, 0, s * 0.1, 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'cloudflare') {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(-s * 0.12, s * 0.05, s * 0.24, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.arc(s * 0.04, -s * 0.08, s * 0.26, Math.PI, Math.PI * 2);
+      ctx.arc(s * 0.22, s * 0.08, s * 0.2, Math.PI * 1.5, Math.PI * 0.5);
+      ctx.closePath(); ctx.fill();
+    } else if (type === 'go') {
+      ctx.fillStyle = '#00add8';
+      rRect(-s*0.45, -s*0.28, s*0.9, s*0.56, 6); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(s*0.38)}px Inter, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('GO', 0, 1);
+    } else if (type === 'postgres') {
+      ctx.fillStyle = '#336791';
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(-s*0.08, -s*0.06, s*0.16, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s*0.06, 0); ctx.lineTo(s*0.22, s*0.25); ctx.stroke();
+    } else if (type === 'redis') {
+      ctx.fillStyle = '#ef4444';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, i * s * 0.16 - s * 0.12);
+        ctx.lineTo(s * 0.38, i * s * 0.16);
+        ctx.lineTo(0, i * s * 0.16 + s * 0.12);
+        ctx.lineTo(-s * 0.38, i * s * 0.16);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (type === 'ai') {
+      const g = ctx.createLinearGradient(-s*0.4, -s*0.4, s*0.4, s*0.4);
+      g.addColorStop(0, '#38bdf8'); g.addColorStop(1, '#a855f7');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, -s*0.45); ctx.quadraticCurveTo(0, 0, s*0.45, 0);
+      ctx.quadraticCurveTo(0, 0, 0, s*0.45);
+      ctx.quadraticCurveTo(0, 0, -s*0.45, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -s*0.45);
+      ctx.fill();
+    } else if (type === 'docker') {
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(-s*0.35, -s*0.05, s*0.7, s*0.28);
+      for (let i = -1; i <= 1; i++) ctx.fillRect(i*s*0.2 - s*0.08, -s*0.25, s*0.16, s*0.16);
+    } else if (type === 'k8s') {
+      ctx.strokeStyle = '#326ce5'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const ang = (i * Math.PI * 2) / 7 - Math.PI / 2;
+        const px = Math.cos(ang) * s * 0.38, py = Math.sin(ang) * s * 0.38;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.14, 0, Math.PI * 2); ctx.stroke();
+    } else if (type === 'discord') {
+      ctx.fillStyle = '#5865f2';
+      rRect(-s*0.42, -s*0.3, s*0.84, s*0.6, 8); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-s*0.14, 0, s*0.09, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.14, 0, s*0.09, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Node definitions per view
+  function getGraph(view, m) {
+    if (view === 'arch') {
+      const nodes = [
+        {
+          id: 'client', x: 70, y: 155, w: 195, h: 112, logo: 'react',
+          title: 'Web Client (apps/web)', sub: 'React 19 + TS + Vite + shadcn/ui',
+          badge: '$0 • CF Pages', color: '#38bdf8',
+          desc: 'Study-first MVP: chat realtime + Pomodoro đồng bộ. Work/Gaming làm sau. Nén ảnh phía client rồi upload thẳng R2 qua Presigned URL.',
+          tags: ['Tailwind', 'Optimistic UI', 'WS Provider']
+        },
+        {
+          id: 'admin', x: 70, y: 315, w: 195, h: 112, logo: 'react',
+          title: 'Admin Portal (apps/admin)', sub: 'React 19 + Vite • site riêng • Zero Trust',
+          badge: '$0 • CF Access', color: '#fb7185',
+          desc: 'MVP tối thiểu: System Settings (AI quota, Kill Switch, Feature Flags) + Audit Logs. Không làm moderation, AI governance hay R2 GC UI ở MVP.',
+          tags: ['System Role', 'Audit Log']
+        },
+        {
+          id: 'cf', x: 320, y: 195, w: 175, h: 98, logo: 'cloudflare',
+          title: 'Cloudflare Edge', sub: 'Free CDN • SSL • WAF',
+          badge: '$0 / tháng', color: '#f97316',
+          desc: 'Chống DDoS cơ bản, cấp SSL tự động, cache file tĩnh và làm proxy bảo vệ IP thật của VPS.',
+          tags: ['Zero Egress', 'Auto HTTPS']
+        },
+        {
+          id: 'go', x: 560, y: 130, w: 265, h: 225, logo: 'go',
+          title: 'Go Modular Monolith', sub: `1 Binary • ~45MB RAM @ ${m.peakCcu} CCU`,
+          badge: `VPS $${m.vpsCost}/mo`, color: '#00add8',
+          desc: 'Module độc lập: Auth, Hub/Room, Chat, Realtime WS Hub, Study (MVP), AI Gateway, Admin. Work/Gaming chỉ chừa interface, chưa implement. Giao tiếp qua EventBus.',
+          tags: ['Chi', 'coder/websocket', 'pgx/sqlc', 'Asynq']
+        },
+        {
+          id: 'pg', x: 910, y: 75, w: 215, h: 105, logo: 'postgres',
+          title: 'PostgreSQL 16 + pgvector', sub: `~${m.storageYearGb.toFixed(1)} GB/năm (Partitioned)`,
+          badge: 'Chung VPS', color: '#60a5fa',
+          desc: 'Lưu User, Hub, Room, Study Lesson, Messages (partition tháng + Snowflake ID) và ai_memories (tối đa 3 đoạn context). RAG nâng cao hoãn.',
+          tags: ['Cursor Pagination', 'sqlc/pgx']
+        },
+        {
+          id: 'redis', x: 910, y: 205, w: 215, h: 105, logo: 'redis',
+          title: 'Redis / Valkey', sub: `Fan-out ~${m.fanoutPeak} fps • Cache`,
+          badge: 'Chung VPS', color: '#ef4444',
+          desc: 'Cache 50 tin nhắn mới nhất/phòng (giảm 85% đọc DB), Presence TTL, Pomodoro state, Pub/Sub, AI Rate Limit và background job qua Asynq.',
+          tags: ['Pub/Sub', 'Asynq', 'Token Bucket']
+        },
+        {
+          id: 'r2', x: 560, y: 410, w: 215, h: 95, logo: 'cloudflare',
+          title: 'Cloudflare R2 (+ Cloudinary optional)', sub: 'Presigned URL • MinIO local',
+          badge: `$${m.r2Cost}/mo (0 Egress)`, color: '#fbbf24',
+          desc: 'Attachment/tài liệu = R2 (chính); avatar/transform = Cloudinary (optional). Client upload trực tiếp, Go không proxy binary.',
+          tags: ['S3 Compatible', 'Zero Egress']
+        },
+        {
+          id: 'ai', x: 910, y: 340, w: 215, h: 105, logo: 'ai',
+          title: 'AI Gateway + BYOK', sub: `${m.aiDay.toLocaleString()} calls/ngày • Streaming`,
+          badge: `~$${m.aiCost}/mo + BYOK`, color: '#a855f7',
+          desc: 'Default Gemini 2.5 Flash-Lite (Free 15 lượt/ngày); BYOK dùng GPT-5 nano/provider khác (TBD). Stream qua WS, không dùng SSE.',
+          tags: ['AES-256-GCM', 'WS Stream']
+        }
+      ];
+      if (state.showK8s) {
+        nodes.push({
+          id: 'k8s', x: 560, y: 15, w: 265, h: 78, logo: 'k8s', dashed: true,
+          title: 'Lộ trình K8s (~15k+ MAU)', sub: 'Hoãn ở MVP • tách WS Gateway & Worker',
+          badge: 'Future Scale', color: '#818cf8',
+          desc: 'Khoảng 15.000–50.000 MAU: tách Realtime WS và Worker thành Pod riêng, Redis Pub/Sub giữa pod. Không dùng ở MVP.',
+          tags: ['Future', 'Helm / K8s (hoãn)']
+        });
+      }
+      const edges = [
+        { from: 'client', to: 'cf', label: 'HTTPS / WSS', color: '#38bdf8' },
+        { from: 'admin', to: 'cf', label: 'CF Zero Trust', color: '#fb7185' },
+        { from: 'cf', to: 'go', label: `~${m.peakWriteQps.toFixed(1)} w/s`, color: '#38bdf8' },
+        { from: 'go', to: 'pg', label: 'pgx / sqlc', color: '#60a5fa' },
+        { from: 'go', to: 'redis', label: 'PubSub / Asynq', color: '#ef4444' },
+        { from: 'go', to: 'ai', label: 'Stream + Limit', color: '#a855f7' },
+        { from: 'client', to: 'r2', label: 'Presigned URL', color: '#fbbf24' }
+      ];
+      if (state.showK8s) edges.push({ from: 'go', to: 'k8s', label: 'Extract later', color: '#818cf8', dashed: true });
+      return { nodes, edges };
+    }
+
+    if (view === 'discord') {
+      const nodes = [
+        {
+          id: 'd2015', x: 70, y: 90, w: 230, h: 115, logo: 'discord',
+          title: 'Discord 11/2015', sub: 'MongoDB (1 Replica)',
+          badge: '100 Triệu tin nhắn', color: '#f97316',
+          desc: 'Dữ liệu & Index vượt quá RAM → Độ trễ đọc/ghi biến động khó lường. Bài học: Phải partition bảng messages theo tháng.',
+          tags: ['RAM Bottleneck']
+        },
+        {
+          id: 'd2017', x: 350, y: 90, w: 230, h: 115, logo: 'discord',
+          title: 'Discord 2017 – 2022', sub: '12 → 177 Nodes Cassandra',
+          badge: 'Hàng nghìn tỷ tin', color: '#ef4444',
+          desc: 'Read Hotspot ở server đông người + Java GC pause 10 giây ("stop-the-world") đẩy p99 Read lên 40–125ms.',
+          tags: ['LSM-Tree', 'GC Pause']
+        },
+        {
+          id: 'd2023', x: 630, y: 90, w: 245, h: 115, logo: 'discord',
+          title: 'Discord 2023+', sub: 'Rust Data Service + ScyllaDB',
+          badge: 'p99: 15ms R / 5ms W', color: '#34d399',
+          desc: 'Loại bỏ Garbage Collector, kiến trúc shard-per-core. Cực mạnh nhưng chi phí & nhân lực vận hành quá lớn cho startup nhỏ.',
+          tags: ['No GC', 'ScyllaDB']
+        },
+        {
+          id: 'c1', x: 70, y: 290, w: 250, h: 130, logo: 'postgres',
+          title: 'CoFun Phase 1 (Hiện tại)', sub: `PostgreSQL + Go (${state.mau.toLocaleString()} MAU)`,
+          badge: `$${m.totalCost}/mo • ~${m.storageYearGb.toFixed(1)}GB/yr`, color: '#38bdf8',
+          desc: `Với ${m.msgsDay.toLocaleString()} tin/ngày (~${(m.msgsDay*365/1e6).toFixed(1)}M tin/năm), CoFun còn cách ngưỡng 100M của Discord rất xa. 1 VPS + Partitioning xử lý mượt mà.`,
+          tags: ['1 Dev', 'Docker Compose']
+        },
+        {
+          id: 'c2', x: 380, y: 290, w: 250, h: 130, logo: 'k8s',
+          title: 'CoFun Phase 2 (15k–50k MAU)', sub: 'K8s WS Gateway + PG Read Replica',
+          badge: '~$45–80/mo', color: '#818cf8',
+          desc: 'Tách WebSocket Gateway ra nhiều pod, Redis Pub/Sub đồng bộ, thêm Read Replica cho lịch sử chat.',
+          tags: ['Horizontal WS', 'Zero Rewrite']
+        },
+        {
+          id: 'c3', x: 690, y: 290, w: 250, h: 130, logo: 'docker',
+          title: 'CoFun Phase 3 (100k+ MAU)', sub: 'Archive R2 + ScyllaDB (nếu cần)',
+          badge: 'Enterprise Scale', color: '#34d399',
+          desc: 'Chỉ chuyển sang NoSQL chuyên dụng khi bảng messages vượt mốc vài trăm triệu dòng/tháng và đã có doanh thu ổn định.',
+          tags: ['Data Archival']
+        }
+      ];
+      const edges = [
+        { from: 'd2015', to: 'd2017', label: 'Vượt RAM', color: '#f97316' },
+        { from: 'd2017', to: 'd2023', label: 'Tránh GC Pause', color: '#34d399' },
+        { from: 'c1', to: 'c2', label: '> 15k MAU', color: '#38bdf8' },
+        { from: 'c2', to: 'c3', label: '> 100k MAU', color: '#818cf8' }
+      ];
+      return { nodes, edges };
+    }
+
+    // View 3: Realtime & AI Flow
+    const nodes = [
+      { id: 'u1', x: 60, y: 120, w: 175, h: 95, logo: 'react', title: 'Sender Client', sub: 'Optimistic UI + Nonce', badge: 'WS Frame', color: '#38bdf8', desc: 'Hiển thị tin nhắn ngay lập tức bằng client_nonce trước khi server xác nhận.', tags: ['MSG_SEND'] },
+      { id: 'ws', x: 300, y: 120, w: 210, h: 95, logo: 'go', title: 'Go WS Hub', sub: 'Auth Check + Snowflake ID', badge: '< 2ms', color: '#00add8', desc: 'Kiểm tra quyền qua Redis cache, sinh Snowflake ID sắp xếp theo thời gian.', tags: ['Goroutines'] },
+      { id: 'dbw', x: 580, y: 65, w: 205, h: 88, logo: 'postgres', title: 'PG Partitioned Write', sub: `Peak ${m.peakWriteQps.toFixed(1)} writes/s`, badge: '~3ms SSD', color: '#60a5fa', desc: 'Ghi vào partition tháng hiện tại. Index luôn nằm trong RAM.', tags: ['Append-Only'] },
+      { id: 'pub', x: 580, y: 185, w: 205, h: 88, logo: 'redis', title: 'Redis Cache & Pub/Sub', sub: 'Top 50 msgs + Fan-out', badge: `${m.fanoutPeak} fps`, color: '#ef4444', desc: 'Cập nhật danh sách 50 tin gần nhất và bắn sự kiện cho N người đang xem phòng.', tags: ['85% Cache Hit'] },
+      { id: 'rec', x: 855, y: 185, w: 190, h: 88, logo: 'react', title: `${m.roomSize} Receivers`, sub: 'Cập nhật real-time', badge: 'Zero DB Read', color: '#34d399', desc: 'Các thành viên đang mở phòng nhận tin nhắn tức thì từ RAM mà không query DB.', tags: ['MSG_CREATE'] },
+      { id: 'ailim', x: 300, y: 315, w: 210, h: 95, logo: 'redis', title: 'AI Rate Limiter', sub: '15 req/day Free | BYOK', badge: 'Anti-Burn', color: '#fbbf24', desc: 'Redis Token Bucket chặn spam API theo user/ngày. Kill switch từ System Settings. BYOK: TBD có bật MVP.', tags: ['Cost Guard'] },
+      { id: 'airag', x: 580, y: 315, w: 205, h: 95, logo: 'ai', title: 'AI Context + LLM Stream', sub: '20 msgs + 3 memories (TBD)', badge: 'WS Stream', color: '#a855f7', desc: 'Gom tối đa 20 tin nhắn gần nhất + 3 ai_memories (pgvector) rồi stream AI_CHUNK qua WebSocket. RAG nâng cao hoãn.', tags: ['AI_CHUNK'] }
+    ];
+    const edges = [
+      { from: 'u1', to: 'ws', label: '1. MSG_SEND', color: '#38bdf8' },
+      { from: 'ws', to: 'dbw', label: '2. Insert', color: '#60a5fa' },
+      { from: 'ws', to: 'pub', label: '3. Publish', color: '#ef4444' },
+      { from: 'pub', to: 'rec', label: `4. Broadcast x${m.roomSize}`, color: '#34d399' },
+      { from: 'u1', to: 'ailim', label: '/ai command', color: '#fbbf24' },
+      { from: 'ailim', to: 'airag', label: 'Allowed', color: '#a855f7' },
+      { from: 'airag', to: 'ws', label: 'Stream Chunks', color: '#a855f7' }
+    ];
+    return { nodes, edges };
+  }
+
+  // Persistent node positions per view
+  const customPos = {};
+  function getPositionedGraph() {
+    const m = calcMetrics();
+    const g = getGraph(state.view, m);
+    if (!customPos[state.view]) customPos[state.view] = {};
+    g.nodes.forEach(n => {
+      if (customPos[state.view][n.id]) {
+        n.x = customPos[state.view][n.id].x;
+        n.y = customPos[state.view][n.id].y;
+      }
+    });
+    return { ...g, metrics: m };
+  }
+
+  const BASE_W = 1280;
+  const BASE_H = 620;
+
+  function resize() {
+    const parent = canvas.parentElement;
+    const minW = parent.clientWidth || 900;
+    const minH = parent.clientHeight || 560;
+    W = Math.max(minW, Math.round(BASE_W * state.zoom));
+    H = Math.max(minH, Math.round(BASE_H * state.zoom));
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw() {
+    try {
+      const pal = state.light
+        ? { bg: '#f8fafc', grid: '#e2e8f0', node: '#ffffff', border: '#cbd5e1', text: '#0f172a', sub: '#475569' }
+        : { bg: '#0b1020', grid: '#16203a', node: '#131b31', border: '#2b3a60', text: '#e6ecf8', sub: '#93a5c9' };
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.translate(state.panX, state.panY);
+      ctx.scale(state.zoom, state.zoom);
+
+      // Subtle dot grid
+      ctx.fillStyle = pal.grid;
+      for (let gx = -200; gx < 1600; gx += 28) {
+        for (let gy = -200; gy < 900; gy += 28) {
+          ctx.fillRect(gx, gy, 1.5, 1.5);
+        }
+      }
+
+      const { nodes, edges } = getPositionedGraph();
+      const nodeMap = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+      // Draw edges
+      edges.forEach((e, idx) => {
+        const a = nodeMap[e.from], b = nodeMap[e.to];
+        if (!a || !b) return;
+        const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+        const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+        const mx = (ax + bx) / 2;
+
+        ctx.save();
+        ctx.strokeStyle = e.color;
+        ctx.lineWidth = 2;
+        if (e.dashed) ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.bezierCurveTo(mx, ay, mx, by, bx, by);
+        ctx.stroke();
+        ctx.restore();
+
+        // Animated packet
+        if (state.animate) {
+          const prog = ((state.t * 0.45 + idx * 0.17) % 1);
+          const u = 1 - prog;
+          const px = u*u*u*ax + 3*u*u*prog*mx + 3*u*prog*prog*mx + prog*prog*prog*bx;
+          const py = u*u*u*ay + 3*u*u*prog*ay + 3*u*prog*prog*by + prog*prog*prog*by;
+          ctx.fillStyle = e.color;
+          ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Edge label
+        if (e.label) {
+          ctx.font = '600 11px Inter, sans-serif';
+          const tw = ctx.measureText(e.label).width;
+          const lx = mx - tw / 2 - 6, ly = (ay + by) / 2 - 10;
+          ctx.fillStyle = state.light ? 'rgba(255,255,255,0.9)' : 'rgba(11,16,32,0.88)';
+          rRect(lx, ly, tw + 12, 18, 5); ctx.fill();
+          ctx.fillStyle = e.color;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(e.label, mx, ly + 9);
+        }
+      });
+
+      // Draw nodes
+      nodes.forEach(n => {
+        const isSel = state.selectedId === n.id;
+        ctx.save();
+        ctx.shadowColor = isSel ? n.color : 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = isSel ? 18 : 10;
+        ctx.fillStyle = pal.node;
+        ctx.strokeStyle = isSel ? n.color : pal.border;
+        ctx.lineWidth = isSel ? 2.4 : 1.3;
+        if (n.dashed) ctx.setLineDash([6, 4]);
+        rRect(n.x, n.y, n.w, n.h, 12); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Top accent bar
+        ctx.fillStyle = n.color;
+        rRect(n.x + 12, n.y, n.w - 24, 3, 2); ctx.fill();
+
+        // Logo
+        drawLogo(n.logo, n.x + 26, n.y + 30, 28);
+
+        // Title & Sub
+        ctx.fillStyle = pal.text;
+        ctx.font = '700 13px Inter, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(n.title, n.x + 48, n.y + 16);
+
+        ctx.fillStyle = pal.sub;
+        ctx.font = '500 11.5px Inter, sans-serif';
+        ctx.fillText(n.sub, n.x + 48, n.y + 35);
+
+        // Cost/RAM Badge
+        if (state.showCost && n.badge) {
+          ctx.font = '600 10.5px Inter, sans-serif';
+          const bw = ctx.measureText(n.badge).width + 14;
+          ctx.fillStyle = state.light ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.07)';
+          rRect(n.x + 14, n.y + n.h - 30, bw, 20, 6); ctx.fill();
+          ctx.fillStyle = n.color;
+          ctx.fillText(n.badge, n.x + 21, n.y + n.h - 25);
+        }
+
+        // Extra internal modules for Go Monolith
+        if (n.id === 'go' && state.view === 'arch') {
+          const mods = ['Auth', 'Hub/Room', 'Chat', 'WS Hub', 'Study', 'AI', 'Admin', 'Storage'];
+          mods.forEach((mod, i) => {
+            const mx = n.x + 14 + (i % 3) * 80;
+            const my = n.y + 68 + Math.floor(i / 3) * 32;
+            ctx.fillStyle = state.light ? '#e0f2fe' : 'rgba(0,173,216,0.14)';
+            ctx.strokeStyle = 'rgba(0,173,216,0.35)';
+            ctx.lineWidth = 1;
+            rRect(mx, my, 74, 24, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = pal.text;
+            ctx.font = '600 10.5px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(mod, mx + 37, my + 7);
+          });
+        }
+      });
+
+      ctx.restore();
+      state.t += 0.016;
+    } catch (err) {
+      ctx.restore();
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText('Render error: ' + err.message, 24, 40);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  function updateSidebar() {
+    const m = calcMetrics();
+    document.getElementById('valMau').textContent = state.mau.toLocaleString();
+    document.getElementById('valDauPct').textContent = state.dauPct + '%';
+    document.getElementById('valMsg').textContent = state.msgPerUser;
+    document.getElementById('valRoom').textContent = state.roomSize;
+    document.getElementById('valAi').textContent = state.aiPerUser;
+
+    document.getElementById('mCcu').textContent = m.peakCcu.toLocaleString();
+    document.getElementById('mWrite').textContent = `${m.avgWriteQps.toFixed(1)} / ${m.peakWriteQps.toFixed(0)}`;
+    document.getElementById('mFanout').textContent = m.fanoutPeak.toLocaleString();
+    document.getElementById('mStorage').textContent = `${m.storageYearGb.toFixed(1)} GB`;
+    document.getElementById('mAi').textContent = m.aiDay.toLocaleString();
+    document.getElementById('mCost').textContent = `~$${m.totalCost}/mo`;
+  }
+
+  function showInspector(node) {
+    const el = document.getElementById('inspector');
+    if (!node) return;
+    el.innerHTML = `
+      <div style="margin-bottom:6px;"><strong style="font-size:13.5px;color:${node.color}">${node.title}</strong></div>
+      <div style="margin-bottom:8px;">${node.desc}</div>
+      <div>${(node.tags || []).map(t => `<span class="pill">${t}</span>`).join('')}</div>
+    `;
+  }
+
+  // Mouse interactions (Drag nodes, Select, Pan, Zoom)
+  function toWorld(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (cx - rect.left - state.panX) / state.zoom,
+      y: (cy - rect.top - state.panY) / state.zoom
+    };
+  }
+
+  canvas.addEventListener('mousedown', e => {
+    const pt = toWorld(e.clientX, e.clientY);
+    const { nodes } = getPositionedGraph();
+    const hit = [...nodes].reverse().find(n => pt.x >= n.x && pt.x <= n.x + n.w && pt.y >= n.y && pt.y <= n.y + n.h);
+    if (hit) {
+      state.selectedId = hit.id;
+      state.dragNode = hit.id;
+      state.dragOffset = { x: pt.x - hit.x, y: pt.y - hit.y };
+      showInspector(hit);
+    } else {
+      state.isPanning = true;
+      state.panStart = { x: e.clientX - state.panX, y: e.clientY - state.panY };
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (state.dragNode) {
+      const pt = toWorld(e.clientX, e.clientY);
+      if (!customPos[state.view]) customPos[state.view] = {};
+      customPos[state.view][state.dragNode] = {
+        x: Math.round(pt.x - state.dragOffset.x),
+        y: Math.round(pt.y - state.dragOffset.y)
+      };
+    } else if (state.isPanning) {
+      state.panX = e.clientX - state.panStart.x;
+      state.panY = e.clientY - state.panStart.y;
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    state.dragNode = null;
+    state.isPanning = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 0.92;
+      state.zoom = Math.min(2, Math.max(0.5, state.zoom * factor));
+      document.getElementById('btnZoomReset').textContent = Math.round(state.zoom * 100) + '%';
+      resize();
+    }
+  }, { passive: false });
+
+  document.getElementById('btnZoomIn').addEventListener('click', () => {
+    state.zoom = Math.min(2, state.zoom + 0.1);
+    document.getElementById('btnZoomReset').textContent = Math.round(state.zoom * 100) + '%';
+    resize();
+  });
+  document.getElementById('btnZoomOut').addEventListener('click', () => {
+    state.zoom = Math.max(0.5, state.zoom - 0.1);
+    document.getElementById('btnZoomReset').textContent = Math.round(state.zoom * 100) + '%';
+    resize();
+  });
+  document.getElementById('btnZoomReset').addEventListener('click', () => {
+    state.zoom = 1;
+    document.getElementById('btnZoomReset').textContent = '100%';
+    resize();
+  });
+
+  // UI Bindings
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.view = btn.dataset.view;
+      state.selectedId = null;
+    });
+  });
+
+  const bindSlider = (id, key) => {
+    document.getElementById(id).addEventListener('input', e => {
+      state[key] = Number(e.target.value);
+      updateSidebar();
+    });
+  };
+  bindSlider('slMau', 'mau');
+  bindSlider('slDauPct', 'dauPct');
+  bindSlider('slMsg', 'msgPerUser');
+  bindSlider('slRoom', 'roomSize');
+  bindSlider('slAi', 'aiPerUser');
+
+  document.getElementById('chkAnim').addEventListener('change', e => state.animate = e.target.checked);
+  document.getElementById('chkCost').addEventListener('change', e => state.showCost = e.target.checked);
+  document.getElementById('chkK8s').addEventListener('change', e => state.showK8s = e.target.checked);
+  document.getElementById('chkLight').addEventListener('change', e => state.light = e.target.checked);
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    customPos[state.view] = {};
+    state.zoom = 1; state.panX = 0; state.panY = 0;
+    document.getElementById('btnZoomReset').textContent = '100%';
+    resize();
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  document.getElementById('btnCopyConfig').addEventListener('click', () => {
+    const payload = {
+      capacity: { mau: state.mau, dauPct: state.dauPct, msgPerUser: state.msgPerUser, roomSize: state.roomSize, aiPerUser: state.aiPerUser },
+      calculated: calcMetrics(),
+      layout: customPos
+    };
+    navigator.clipboard?.writeText(JSON.stringify(payload, null, 2));
+    showToast('Đã copy Config JSON!');
+  });
+
+  document.getElementById('btnExportPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `cofun-${state.view}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    showToast('Đã xuất ảnh PNG!');
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  updateSidebar();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

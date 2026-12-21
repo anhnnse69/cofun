@@ -1,0 +1,31 @@
+---
+Status: Draft
+Owner: Nguyễn Nhật Anh
+Last updated: 2026-12-21
+Decision: Ghi chú nghiên cứu gốc; nội dung đã được tổng hợp vào docs/architecture và các tài liệu MVP-ready (nếu có mâu thuẫn, ưu tiên tài liệu architecture/ADR).
+---
+Tôi muốn thiết kế một bộ struc, bộ rule cho hệ thống. Ý tưởng sẽ là 
+một hệ thống kết nối giống như discord, hoặc steam, ngoài việc
+có thể kết nối mọi người chơi game còn hỗ trợ trong quá trình
+làm việc và học tập.
+- Đối với chơi game thì có thể xử lý giống như là discord
+- còn làm việc thì nó sẽ vừa đơn giản dễ dùng như zalo mà lại 
+vừa có thể làm việc chuyên nghiệp như slack
+- Về học tập thì vẫn gần giống với discord nhưng có thể xây dựng 
+những bài học nhỏ trong mỗi buổi học chẳng hạn
+-> Tuy đây là ba hướng và cách phát triển khác nhau, cố gắng tìm 
+điểm chung và hỗ trợ được cho cả 3 tốt nhất có thể mà vẫn nằm trên 
+một dự án dễ dùng
+* Đừng cố gắn setup và phát triển hết mọi thứ một lần, chia nhỏ 
+và phát triển theo từng phần 
+* Kiến trúc thì cứ là mono repo, monolithic, webservice đi cái đã
+nhưng vẫn chừa một đường cho hệ thống dễ scale up và chia nhỏ service 
+về sau này
+* Công nghệ thì frontend react/vite (library thì shadcn - tailwind).
+Backend thì setup docker, docker compose (Nữa sau này sẽ hướng tới
+kubernate k8s sau). Dùng Go/Golang để viết backend.
+* Database sẽ là postgresql.
+* Ứng dụng realtime - backgroundjob (RabbitMQ hoặc Redis) - đều được
+* Còn về storage upload file cũng cần xử lý trên cloudinary (Vì AWS tốn 
+phí quá). Cứ setup và chuẩn bị gì dưới local được thì setup. Rồi
+về sau tôi sẽ nghiên cứu để mua cloud hoặc self host riêng về sau

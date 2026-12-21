@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+docs/
+.agents/
+.opencode/
+.git/
+pnpm-lock.yaml
+AGENTS.md
