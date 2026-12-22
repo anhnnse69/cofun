@@ -59,11 +59,28 @@ Decision: Execute in small steps. Each step must have a goal, output, verificati
 - [x] Micro-step 5 — i18n unit tests 5/5 pass.
 - [x] Micro-step 6 — utils unit tests pass; `pnpm verify` pass.
 
-## Step 3 — Backend platform + DB foundation
-- **Scope:** `apps/api` Chi server, config, logger, pgxpool, redis, migrate, sqlc scaffold.
-- **Output:** health endpoint, first migration, sample repo pattern.
-- **Verify:** `go test ./...` (scope), migrate up/down local, server starts, health OK.
+## Step 3 — Backend platform + DB foundation — `done` (2026-12-22)
+- **Scope:** `apps/api` Chi server, config, pgxpool, Redis, goose migrations, dev-only seed, sqlc scaffold.
+- **Output:** health endpoint, first migration, platform clients, graceful shutdown.
+- **Verify:** `go test ./...`, `go vet`, `gofmt`, `goose up/down/up`, `/health` smoke, `pnpm verify`.
 - **Done when:** API + Postgres + Redis run locally via Compose.
+
+### Confirmed Step 3 (2026-12-22)
+- Compose dev stack: `postgres:16-alpine`, `redis:7-alpine`, `bitnamilegacy/minio:latest` (official MinIO images were unavailable from the registries in this environment). All three containers report healthy.
+- Migration tool: `goose` v3.30.2. `apps/api/migrations/00001_core_schema.sql` covers `users`, `hubs`, `hub_members`, `rooms`, `messages` (Snowflake `BIGINT`, monthly partitions for 2026-12 and 2027-01) and `system_settings`.
+- Dev seed: `apps/api/seeds/dev.sql` is separate from migrations and idempotent; 1 dev user, 1 hub, 1 hub member, 1 room, 3 system settings. Never run in production.
+- Platform layer: env config with fail-fast and redacted logging, `pgxpool`, Redis client (bounded ping + close), Chi `GET /health`, signal-driven graceful shutdown, minimal `sqlc.yaml`.
+- Go dependencies are pinned to `pgx v5.7.5` and `go-redis v9.7.3` so the module keeps the documented `go 1.24` baseline.
+- Carry-over from Step 2: `Idempotency-Key` replay TTL is **24h in Redis**; rate-limit headers are `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `Retry-After`.
+
+### Step 3 Verify (2026-12-22)
+- [x] `docker compose -f deploy/docker-compose.dev.yml up -d`: postgres, redis, minio healthy.
+- [x] `goose status → up → down → up`: version 1 at the end.
+- [x] Dev seed ran twice: counts remained users=1, hubs=1, hub_members=1, rooms=1, system_settings=3.
+- [x] `deploy/.env` created from the example; git-ignored and not tracked.
+- [x] `gofmt -l`, `go vet ./...`, `go test ./...` pass (config and health unit tests included).
+- [x] `/health` smoke test: HTTP 200, `{"status":"ok","app":"api","postgres":"ok","redis":"ok"}`.
+- [x] `pnpm verify` pass.
 
 ## Step 4 — Auth slice (MVP)
 - **Scope:** OAuth callback + JWT + `/me` + auth middleware.

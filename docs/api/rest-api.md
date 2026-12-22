@@ -12,7 +12,7 @@ Decision: REST contract framework for MVP (Study-first). Endpoint/payload detail
 - JSON UTF-8; time ISO-8601 UTC.
 - Auth: Bearer JWT (details in `./auth.md` / TBD).
 - Pagination: **cursor-based** (`cursor`, `limit`), do not use offset for message list.
-- Idempotency for sensitive create operations: `Idempotency-Key: <uuid-v4>` is required (for example `POST /hubs`, `POST /hubs/{hubId}/rooms`, `POST /rooms/{roomId}/messages`, `POST /rooms/{roomId}/ai/invoke`). Replays with the same key return the original result. Retention window: TBD (pending confirmation).
+- Idempotency for sensitive create operations: `Idempotency-Key: <uuid-v4>` is required (for example `POST /hubs`, `POST /hubs/{hubId}/rooms`, `POST /rooms/{roomId}/messages`, `POST /rooms/{roomId}/ai/invoke`). Replays with the same key return the original result. Retention window: **24h in Redis** (confirmed 2026-12-22).
 
 ## 2. Auth
 - `POST /api/v1/auth/oauth/{provider}/callback` — TBD
@@ -54,7 +54,7 @@ Decision: REST contract framework for MVP (Study-first). Endpoint/payload detail
 - Error envelope: `{ "error": { "code", "message", "request_id", "details?" } }`; `request_id` is server-generated and mandatory. See `./error-codes.md`.
 - `details` is optional structured context; never put secrets or raw tokens in it.
 - Shared TypeScript contracts live in `packages/shared-types`; do not redefine REST/WS payloads in apps.
-- Rate limit headers: TBD (pending confirmation).
+- Rate limit headers (confirmed 2026-12-22): `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (epoch seconds), and `Retry-After` (seconds, on `429`).
 
 ## 9. Open questions
 - Use OpenAPI generator? TBD.

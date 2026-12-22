@@ -84,4 +84,4 @@ The same `ApiError` shape is used by REST and WS: `code`, `message`, `request_id
 ## 4. Confirmed conventions & open questions
 - `request_id` is mandatory; a separate `trace_id` is not added in MVP.
 - Is an internal numeric `error_code` needed? TBD.
-- `Idempotency-Key` replay retention window: TBD (pending confirmation).
+- `Idempotency-Key` replay retention window: **24h in Redis** (confirmed 2026-12-22).

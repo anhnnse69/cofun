@@ -1,7 +1,7 @@
 ---
 Status: Approved
 Owner: Nguyễn Nhật Anh
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Decision: Organize docs by purpose; keep original research; MVP-ready docs use templates/outlines and mark TBD when not confirmed.
 ---
 
@@ -42,3 +42,8 @@ Decision: Organize docs by purpose; keep original research; MVP-ready docs use t
 ## Document conventions
 - Each main document has a header: `Status`, `Owner`, `Last updated`, `Decision`.
 - Information not yet confirmed must be clearly marked as `TBD (pending confirmation)`; do not invent numbers/policies.
+
+## Local tooling
+- Migration tool: `goose` **v3.30.2**, installed on 2026-12-22 with `go install github.com/pressly/goose/v3/cmd/goose@latest`. `goose down` rolls back one step and does not accept `-y` in this version.
+- Do not use the `migrate` command found on PATH; on this machine it resolves to Tomcat's `migrate.bat`, not a database migration tool.
+- Local Compose uses `bitnamilegacy/minio:latest`: the official `minio/minio` and `quay.io/minio/minio` images could not be retrieved in this environment. It runs as root (`user: "0:0"`) only to write the local named volume; this is a dev-only workaround.

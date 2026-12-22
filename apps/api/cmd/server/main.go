@@ -1,22 +1,62 @@
 package main
 
 import (
-	"encoding/json"
-	"log"
-	"net/http"
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/go-chi/chi/v5"
+
+	"cofun/apps/api/internal/config"
+	"cofun/apps/api/internal/platform/health"
+	"cofun/apps/api/internal/platform/postgres"
+	platformredis "cofun/apps/api/internal/platform/redis"
+	"cofun/apps/api/internal/platform/server"
 )
 
 func main() {
-	router := chi.NewRouter()
-	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(map[string]string{"status": "ok"}); err != nil {
-			log.Printf("write health response: %v", err)
-		}
-	})
+	if err := run(); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
+	}
+}
 
-	log.Println("api listening on :8080")
-	log.Fatal(http.ListenAndServe(":8080", router))
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	slog.Info("config loaded", "config", cfg.Redacted())
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := postgres.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	client, err := platformredis.New(ctx, cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err := client.Close(); err != nil {
+			slog.Error("redis close failed", "error", err)
+		}
+	}()
+
+	router := chi.NewRouter()
+	router.Get("/health", health.Handler(
+		"api",
+		pool.Ping,
+		func(ctx context.Context) error { return client.Ping(ctx).Err() },
+	))
+
+	slog.Info("api listening", "port", cfg.Port)
+	return server.New(fmt.Sprintf(":%s", cfg.Port), router).Run(ctx)
 }
