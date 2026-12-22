@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: ESLint
+        run: pnpm exec eslint .
+
+      - name: Prettier
+        run: pnpm exec prettier --check .
+
+      - name: Typecheck
+        run: pnpm -r --if-present typecheck
+
+      - name: Unit tests (workspace)
+        run: pnpm -r --if-present test
+
+      - name: Build (workspace)
+        run: pnpm -r --if-present build
+
+      - name: gofmt
+        working-directory: apps/api
+        run: |
+          bad="$(gofmt -l .)"
+          if [ -n "$bad" ]; then
+            echo "Unformatted Go files:"
+            echo "$bad"
+            exit 1
+          fi
+
+      - name: go vet
+        working-directory: apps/api
+        run: go vet ./...
+
+      - name: go test
+        working-directory: apps/api
+        run: go test ./...
+
+      - name: Docker Compose config
+        run: docker compose -f deploy/docker-compose.dev.yml config

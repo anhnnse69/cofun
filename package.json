@@ -1,19 +1,28 @@
 {
   "name": "cofun-root",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "packageManager": "pnpm@12.18.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "verify": "node scripts/verify.mjs",
     "lint": "eslint .",
     "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
     "dev:web": "pnpm --filter @cofun/web dev",
-    "dev:admin": "pnpm --filter @cofun/admin dev"
+    "dev:admin": "pnpm --filter @cofun/admin dev",
+    "dev:api": "cd apps/api && go run ./cmd/server",
+    "infra:up": "docker compose -f deploy/docker-compose.dev.yml up -d",
+    "infra:down": "docker compose -f deploy/docker-compose.dev.yml down",
+    "db:up": "goose -dir apps/api/migrations postgres \"%DATABASE_URL%\" up",
+    "db:down": "goose -dir apps/api/migrations postgres \"%DATABASE_URL%\" down",
+    "db:status": "goose -dir apps/api/migrations postgres \"%DATABASE_URL%\" status"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
