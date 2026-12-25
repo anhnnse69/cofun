@@ -1,0 +1,36 @@
+name: PR Policy Check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [develop, main]
+
+jobs:
+  pr-policy:
+    name: Validate PR Title & Branch Policy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Conventional Commit PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|chore|refactor|test|ci|perf|build|style)(\([a-z0-9._-]+\))?!?: .+$'
+          if ! [[ "$PR_TITLE" =~ $pattern ]]; then
+            echo "ERROR: PR title must follow Conventional Commits: <type>(<scope>): <subject>"
+            echo "Example: feat(auth): add OAuth callback and refresh token rotation"
+            echo "Got: $PR_TITLE"
+            exit 1
+          fi
+          echo "PR title valid: $PR_TITLE"
+
+      - name: Enforce base branch flow (main only accepts develop or hotfix/*)
+        if: github.base_ref == 'main'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REF" != "develop" && "$HEAD_REF" != hotfix/* ]]; then
+            echo "ERROR: Direct PRs from '$HEAD_REF' to 'main' are not allowed."
+            echo "Please target 'develop' for regular work, or use 'hotfix/*' for urgent production fixes."
+            exit 1
+          fi
+          echo "Release/hotfix branch policy valid: $HEAD_REF -> main"

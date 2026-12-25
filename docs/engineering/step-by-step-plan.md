@@ -82,10 +82,30 @@ Decision: Execute in small steps. Each step must have a goal, output, verificati
 - [x] `/health` smoke test: HTTP 200, `{"status":"ok","app":"api","postgres":"ok","redis":"ok"}`.
 - [x] `pnpm verify` pass.
 
-## Step 4 — Auth slice (MVP)
-- **Scope:** OAuth callback + JWT + `/me` + auth middleware.
-- **Verify:** unit tests for token/authz; integration test for login flow; no token/secret logging.
+## Step 4 — Auth slice (MVP) — `in progress` (2026-12-22)
+- **Scope:** OAuth callback (Google/GitHub + mock provider for tests), JWT access + refresh rotation, `/me`, authz middleware, admin RBAC guard.
+- **Verify:** unit tests for config/token/BYOK; integration/handler tests for unauth/login/me/refresh-reuse/RBAC; `pnpm verify`.
 - **Done when:** user can log in and call `/me` successfully.
+
+### Confirmed Step 4 (2026-12-22)
+- OAuth: Google + GitHub env contract; mock provider enabled for dev/test (`mock-google-user`, `mock-google-admin`, etc.) so flow is testable without real credentials.
+- Access token: HS256, 15m, `Authorization: Bearer`.
+- Refresh token: opaque random, SHA-256 hash in Redis (`auth:refresh:{hash}` + `auth:family:{family}`), TTL 7d, rotation + family revoke on reuse.
+- Refresh cookie: `HttpOnly`, `SameSite=Lax`, `Path=/api/v1/auth`, `Secure` outside dev (`APP_ENV`).
+- CORS allowlist: `CORS_ALLOWED_ORIGINS` (default local web/admin origins), credentials enabled.
+- `/api/v1/me` returns snowflake-string `id`, profile, `system_role`, `created_at`; auth failures return standard error envelope.
+- BYOK helper: `BYOK_MASTER_KEY` base64 32-byte + `BYOK_KEY_VERSION`, ciphertext `<version>:<base64_nonce>:<base64_ciphertext>` (AES-256-GCM). Helper only; no AI flow.
+- RBAC: `super_admin` for `/api/admin/v1/*` (`/settings`, `/audit-logs` stubs). `support`/`moderator` reserved.
+- Migration: `00002_auth_identities.sql` adds OAuth identity mapping.
+
+### Step 4 Verify (2026-12-22)
+- [x] `goose up/down/up` to version 2.
+- [x] `go test -v ./...` in `apps/api` (config, BYOK, token, auth handler integration).
+- [x] `pnpm verify` full workspace.
+- [x] Go backend principles refactor: thin `cmd/server/main.go`, wiring in `internal/app/`, flow-split auth service/transport, no file >250 lines, GoDoc on all exported symbols, no global mutable ID state.
+- [x] Skill mirror byte-for-byte synced (`.opencode` ↔ `.agents`) and 0 broken doc links.
+- [ ] Manual local smoke with mock OAuth code (optional).
+- [ ] Commit/push Step 4 after review (not done in this step).
 
 ## Step 5 — Hub/Room + Chat realtime slice
 - **Scope:** hub/room/membership, WS hub, `MSG_SEND/ACK/CREATE`, cursor history.

@@ -11,3 +11,4 @@ apps/api/api
 apps/api/server
 *.test
 *.out
+.vscode/

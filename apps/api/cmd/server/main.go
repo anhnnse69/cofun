@@ -1,62 +1,64 @@
 package main
 
 import (
+	"cofun/apps/api/internal/app"
+	"cofun/apps/api/internal/config"
 	"context"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
-
-	"github.com/go-chi/chi/v5"
-
-	"cofun/apps/api/internal/config"
-	"cofun/apps/api/internal/platform/health"
-	"cofun/apps/api/internal/platform/postgres"
-	platformredis "cofun/apps/api/internal/platform/redis"
-	"cofun/apps/api/internal/platform/server"
 )
 
+/**
+ * main starts the API server process and exits with the code returned by execute.
+ */
 func main() {
-	if err := run(); err != nil {
-		slog.Error("server stopped", "error", err)
-		os.Exit(1)
-	}
-}
-
-func run() error {
-	cfg, err := config.Load()
-	if err != nil {
-		return err
-	}
-	slog.Info("config loaded", "config", cfg.Redacted())
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	os.Exit(execute(ctx, app.Bootstrap))
+}
 
-	pool, err := postgres.New(ctx, cfg.DatabaseURL)
+/**
+ * execute runs the server lifecycle and returns a process exit code.
+ */
+func execute(ctx context.Context, bootstrap func(context.Context) (*app.Runtime, error)) int {
+	if err := run(ctx, bootstrap); err != nil {
+		slog.Error("server stopped", "error", err)
+		return 1
+	}
+	return 0
+}
+
+/**
+ * run bootstraps dependencies, logs startup info, and serves until ctx is cancelled.
+ */
+func run(ctx context.Context, bootstrap func(context.Context) (*app.Runtime, error)) error {
+	runtime, err := bootstrap(ctx)
 	if err != nil {
 		return err
 	}
-	defer pool.Close()
+	defer runtime.Close()
+	logStartup(runtime.Config)
+	return runtime.NewServer().Run(ctx)
+}
 
-	client, err := platformredis.New(ctx, cfg.RedisURL)
-	if err != nil {
-		return err
+/**
+ * logStartup prints a Vite/NestJS-style summary in dev and a single structured log in prod.
+ */
+func logStartup(cfg config.Config) {
+	if !cfg.IsDev() {
+		slog.Info("api listening", "port", cfg.Port, "env", cfg.AppEnv)
+		return
 	}
-	defer func() {
-		if err := client.Close(); err != nil {
-			slog.Error("redis close failed", "error", err)
-		}
-	}()
-
-	router := chi.NewRouter()
-	router.Get("/health", health.Handler(
-		"api",
-		pool.Ping,
-		func(ctx context.Context) error { return client.Ping(ctx).Err() },
-	))
-
-	slog.Info("api listening", "port", cfg.Port)
-	return server.New(fmt.Sprintf(":%s", cfg.Port), router).Run(ctx)
+	baseURL := "http://localhost:" + cfg.Port
+	fmt.Printf(
+		"\n  CoFun API ready\n\n"+
+			"  > Local:   %s\n"+
+			"  > Docs:    %s/docs\n"+
+			"  > Health:  %s/health\n"+
+			"  > Env:     %s\n\n",
+		baseURL, baseURL, baseURL, cfg.AppEnv,
+	)
 }
