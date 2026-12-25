@@ -45,7 +45,7 @@ The same `ApiError` shape is used by REST and WS: `code`, `message`, `request_id
 - `AUTH_UNAUTHORIZED`
 - `AUTH_FORBIDDEN`
 - `AUTH_TOKEN_EXPIRED`
-- `AUTH_SESSION_REVOKED` (TBD)
+- `AUTH_SESSION_REVOKED` (refresh token missing/revoked/reused)
 
 ### Validation / Resource
 - `VALIDATION_FAILED`
@@ -74,7 +74,7 @@ The same `ApiError` shape is used by REST and WS: `code`, `message`, `request_id
 
 ## 3. HTTP mapping (suggested)
 - 400: `VALIDATION_FAILED`, `WS_BAD_MESSAGE`
-- 401: `AUTH_UNAUTHORIZED`, `AUTH_TOKEN_EXPIRED`
+- 401: `AUTH_UNAUTHORIZED`, `AUTH_TOKEN_EXPIRED`, `AUTH_SESSION_REVOKED`
 - 403: `AUTH_FORBIDDEN`, `ROOM_ACCESS_DENIED`
 - 404: `RESOURCE_NOT_FOUND`
 - 409: `CONFLICT`

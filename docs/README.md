@@ -34,7 +34,7 @@ Decision: Organize docs by purpose; keep original research; MVP-ready docs use t
 - **API:** [REST](./api/rest-api.md), [WebSocket](./api/ws-protocol.md), [error codes](./api/error-codes.md)
 - **Security:** [authz matrix](./security/authz-matrix.md), [secrets & keys](./security/secrets-key-management.md)
 - **Ops:** [deployment runbook](./ops/deployment-runbook.md), [backup/restore](./ops/backup-restore.md)
-- **Engineering:** [source base rules](./engineering/source-base-rules.md), [step-by-step plan](./engineering/step-by-step-plan.md), [testing strategy](./engineering/testing-strategy.md), [load test plan](./engineering/load-test-plan.md)
+- **Engineering:** [source base rules](./engineering/source-base-rules.md), [go backend principles](./engineering/go-backend-principles.md), [step-by-step plan](./engineering/step-by-step-plan.md), [testing strategy](./engineering/testing-strategy.md), [load test plan](./engineering/load-test-plan.md)
 - **AI:** [AI product spec](./ai/ai-product-spec.md)
 - **Release:** [pipeline GitHub](./release/pipeline-gihub.md)
 - **Research:** [hint-ai-01](./research/hint-ai-01.md), [hint-ai-02](./research/hint-ai-02.md), [hint-ai-03](./research/hint-ai-03.md)

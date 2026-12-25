@@ -118,7 +118,7 @@ Each step follows this cycle:
 
 ## 10. Confirmed bootstrap (2026-12-21)
 - **PM/workspaces:** `pnpm` + `pnpm-workspace.yaml`; Node 22 (`.nvmrc`).
-- **Go:** `go 1.23` + `toolchain go1.27.5` in `apps/api/go.mod`.
+- **Go:** `go 1.24` + `toolchain go1.27.5` in `apps/api/go.mod`.
 - **Lint/format/verify:** ESLint + Prettier at root; `apps/api/.golangci.yml`; `pnpm verify` script (`scripts/verify.mjs`). When `golangci-lint` is missing, baseline is `gofmt -l` + `go vet ./...` + `go test ./...`; do not install binaries on your own.
 - **Step 1 packages:** `packages/shared-types`, `packages/ui-config`, `packages/i18n`, `packages/utils`. `packages/api-client` not created yet.
 - **Env contract:** `deploy/.env.example` includes `PORT`, `DATABASE_URL`, `REDIS_URL`, `JWT_SIGNING_KEY`, `MINIO_*`, `R2_*`, `CADDY_DOMAIN`; placeholders only, no real values.

@@ -4,6 +4,7 @@
 - Confirmed decisions: `docs/architecture/adr/README.md`
 - Architecture rules: `docs/architecture/04-monorepo-structure-and-rules.md`
 - Source base rules (clean code + organization + workflow): `docs/engineering/source-base-rules.md`
+- Go backend standard (required for `apps/api/` work): `docs/engineering/go-backend-principles.md`
 - System context: `docs/architecture/01-07*.md`, `docs/product/PRD.md`, `docs/product/feature-inventory.md`, `docs/api/*.md`, `docs/security/*.md`, `docs/ai/ai-product-spec.md`
 - When documentation is unclear: **stop and ask** or mark `TBD (pending confirmation)` in docs; **do not invent** specs, numbers, or policies.
 
@@ -28,7 +29,7 @@
 - **Security/secrets:** do not read, write, print, or log secrets, `.env`, API keys, BYOK keys, or tokens; do not hardcode them. Use placeholders for examples.
 - **Small, module-scoped changes:** prefer an MVP vertical slice; no sprawling refactors, no architecture changes against ADR.
 - **If a spec is missing:** ask again or mark `TBD`; do not infer API/WS/auth behavior.
-- **Code style:** comments in code use **English only**. Follow FE/BE clean code in `source-base-rules.md`; detailed lint/format tooling will be confirmed when the codebase is ready (`TBD` if not yet available).
+- **Code style:** comments in code use **English only** (no emojis). Follow FE/BE clean code in `source-base-rules.md`; Go backend work must follow `docs/engineering/go-backend-principles.md` (mandatory Javadoc-style `/**\n * ...\n */` doc blocks on every exported and unexported `type`, `interface`, `func`, `method`; `//` why-comments strictly above the line; **no trailing inline comments**; minimal files: `service.go`/`service_test.go`; `handlers.go`/`middleware.go`/`handlers_test.go`; **no `doc.go`**), enforced automatically by `apps/api/internal/archtest` and `pnpm verify` (`gofmt`, `go vet`, `go test ./...`).
 
 ## Quick conventions (MVP)
 - **REST:** `/api/v1/...` (app), `/api/admin/v1/...` (admin). JSON, ISO-8601 UTC time. Pagination: `cursor` + `limit`.
