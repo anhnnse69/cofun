@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
   pull_request:
-    branches: [main]
+    branches: [develop, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -63,9 +67,79 @@ jobs:
         working-directory: apps/api
         run: go vet ./...
 
-      - name: go test
+      - name: go test (race)
         working-directory: apps/api
-        run: go test ./...
+        run: go test -race -count=1 ./...
 
       - name: Docker Compose config
         run: docker compose -f deploy/docker-compose.dev.yml config
+
+  api-report:
+    name: API Integration & Coverage Report
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: auto
+      TEST_DATABASE_URL: postgres://cofun:change-me@127.0.0.1:5432/cofun_test?sslmode=disable
+      TEST_REDIS_URL: redis://127.0.0.1:6379/0
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cofun
+          POSTGRES_PASSWORD: change-me
+          POSTGRES_DB: cofun_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U cofun -d cofun_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      - name: Install goose
+        run: go install github.com/pressly/goose/v3/cmd/goose@latest
+
+      - name: Migrate test database
+        run: goose -dir apps/api/migrations postgres "$TEST_DATABASE_URL" up
+
+      - name: Run API tests and generate CI reports
+        run: pnpm report:api
+
+      - name: Upload JUnit XML & Coverage Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: |
+            coverage/api/junit.xml
+            coverage/api/coverage.out
+            coverage/api/coverage.html
+            coverage/api/index.html
+          retention-days: 14
