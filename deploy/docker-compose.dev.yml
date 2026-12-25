@@ -1,4 +1,9 @@
+name: cofun
+
 services:
+  # ============================================================================
+  # DEV INFRASTRUCTURE (default: pnpm infra:up)
+  # ============================================================================
   postgres:
     image: postgres:16-alpine
     environment:
@@ -46,6 +51,68 @@ services:
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://localhost:9000/minio/health/live || exit 1
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  # ============================================================================
+  # TEST INFRASTRUCTURE (isolated profile: pnpm test:infra:up)
+  # Ephemeral in-memory storage (tmpfs) so tests never pollute dev data.
+  # ============================================================================
+  test-db:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: ${TEST_POSTGRES_USER:-cofun}
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${TEST_POSTGRES_DB:-cofun_test}
+    ports:
+      - "${TEST_POSTGRES_PORT:-5433}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${TEST_POSTGRES_USER:-cofun} -d ${TEST_POSTGRES_DB:-cofun_test}
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 3s
+
+  test-redis:
+    image: redis:7-alpine
+    profiles: ["test"]
+    command: redis-server --save "" --appendonly no
+    ports:
+      - "${TEST_REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+
+  test-minio:
+    image: bitnamilegacy/minio:latest
+    profiles: ["test"]
+    user: "0:0"
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${TEST_MINIO_ROOT_USER:-change-me}
+      MINIO_ROOT_PASSWORD: ${TEST_MINIO_ROOT_PASSWORD:-change-me}
+    ports:
+      - "${TEST_MINIO_PORT:-9002}:9000"
+      - "${TEST_MINIO_CONSOLE_PORT:-9003}:9001"
+    tmpfs:
+      - /data
     healthcheck:
       test:
         - CMD-SHELL
